@@ -1,5 +1,7 @@
 # Advertising Engines
 
+**Live site:** https://advertising-engines.onrender.com · owner login: `/login` · client login: `/portal/login`
+
 A commercial intake website with three parts:
 
 | Who | Where | What they get |
