@@ -1,0 +1,87 @@
+:root {
+  --accent: #ff5a1f;
+  --ink: #16181d;
+  --muted: #5d6470;
+  --line: #e4e1da;
+  --bg: #f7f5f0;
+  --card: #ffffff;
+  --ok: #138a4b;
+  --err: #c62828;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink); background: var(--bg); line-height: 1.5; -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+.site-header { display: flex; align-items: center; justify-content: space-between; max-width: 880px; margin: 0 auto; padding: 22px 20px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -0.02em; font-size: 1.15rem; text-decoration: none; }
+.brand-mark { width: 34px; height: 34px; border-radius: 9px; background: var(--ink); display: grid; place-items: center; }
+.brand-mark svg { width: 20px; height: 20px; }
+.hero { max-width: 880px; margin: 0 auto; padding: 18px 20px 8px; }
+.hero h1 { font-size: clamp(1.9rem, 4.5vw, 2.8rem); line-height: 1.08; letter-spacing: -0.035em; margin: 0 0 10px; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero p { color: var(--muted); font-size: 1.08rem; margin: 0; max-width: 560px; }
+
+.wrap { max-width: 880px; margin: 0 auto; padding: 24px 20px 64px; }
+.progress { display: flex; gap: 6px; margin-bottom: 18px; }
+.progress span { flex: 1; height: 5px; border-radius: 9px; background: var(--line); transition: background .3s; }
+.progress span.done { background: var(--accent); }
+.step-label { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 6px; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(20px, 4vw, 36px); box-shadow: 0 1px 2px rgba(0,0,0,.03), 0 12px 32px -18px rgba(0,0,0,.18); }
+.card h2 { margin: 0 0 6px; font-size: 1.5rem; letter-spacing: -0.02em; }
+.card .sub { color: var(--muted); margin: 0 0 22px; }
+.step { display: none; animation: fade .25s ease; }
+.step.active { display: block; }
+@keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.field { margin-bottom: 18px; }
+.field label, .field .label { display: block; font-weight: 600; margin-bottom: 6px; font-size: .95rem; }
+.field .hint { color: var(--muted); font-weight: 400; font-size: .85rem; }
+input[type=text], input[type=email], input[type=tel], input[type=password], input[type=number], input[type=url], input[type=date], textarea, select {
+  width: 100%; font: inherit; color: inherit; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; transition: border-color .15s, box-shadow .15s;
+}
+textarea { min-height: 110px; resize: vertical; }
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+
+.choices { display: flex; flex-wrap: wrap; gap: 10px; }
+.choice { position: relative; }
+.choice input { position: absolute; opacity: 0; pointer-events: none; }
+.choice span { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1.5px solid var(--line); border-radius: 999px; cursor: pointer; font-weight: 500; user-select: none; transition: all .15s; background: #fff; }
+.choice input:checked + span { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, #fff); color: var(--ink); }
+.choice input:focus-visible + span { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); }
+
+.dropzone { border: 2px dashed var(--line); border-radius: var(--radius); padding: 30px 20px; text-align: center; cursor: pointer; transition: all .15s; background: #fcfbf8; }
+.dropzone:hover, .dropzone.drag { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, #fff); }
+.dropzone strong { display: block; margin-bottom: 4px; }
+.dropzone small { color: var(--muted); }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin-top: 14px; }
+.thumb { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #eee; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.thumb button { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0,0,0,.65); color: #fff; cursor: pointer; font-size: 15px; line-height: 1; }
+
+.consent { display: flex; gap: 10px; align-items: flex-start; font-size: .92rem; color: var(--muted); }
+.consent input { margin-top: 4px; accent-color: var(--accent); width: 18px; height: 18px; }
+
+.actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 26px; }
+.btn { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 13px 22px; cursor: pointer; transition: transform .05s, filter .15s, background .15s; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { filter: brightness(1.06); }
+.btn-primary:disabled { opacity: .6; cursor: wait; }
+.btn-ghost { background: transparent; color: var(--muted); }
+.btn-ghost:hover { color: var(--ink); }
+.error { color: var(--err); background: #fdecea; border-radius: 10px; padding: 10px 14px; margin-top: 16px; display: none; font-weight: 500; }
+.error.show { display: block; }
+
+.done { text-align: center; padding: 30px 10px; }
+.done .check { width: 64px; height: 64px; border-radius: 50%; background: color-mix(in srgb, var(--ok) 14%, #fff); color: var(--ok); display: grid; place-items: center; margin: 0 auto 16px; }
+.site-footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 0 20px 40px; }
+.site-footer a { color: var(--muted); }
+.hidden-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }

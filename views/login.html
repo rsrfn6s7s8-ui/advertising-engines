@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Owner login — Advertising Engines</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    body { min-height: 100vh; display: grid; place-items: center; background: var(--ink); }
+    .card { width: min(400px, 92vw); }
+    .brand { margin-bottom: 18px; }
+  </style>
+</head>
+<body>
+  <form class="card" id="login">
+    <div class="brand"><span class="brand-mark"><svg viewBox="0 0 32 32"><path d="M8 23l8-14 8 14" stroke="#ff5a1f" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Owner login</div>
+    <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" type="submit">Log in</button>
+    <div class="error" id="error"></div>
+  </form>
+  <script>
+    document.getElementById('login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = document.getElementById('error');
+      err.classList.remove('show');
+      const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.value, password: password.value }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) location.href = '/dashboard';
+      else { err.textContent = d.error || 'Login failed'; err.classList.add('show'); }
+    });
+  </script>
+</body>
+</html>

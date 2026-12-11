@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Advertising Engines</title>
+  <meta name="description" content="Advertising, websites and marketing for growing businesses. Tell us about your business to get started.">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2316181d'/><path d='M9 22l7-12 7 12' stroke='%23ff5a1f' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">
+      <span class="brand-mark"><svg viewBox="0 0 32 32"><path d="M8 23l8-14 8 14" stroke="var(--accent)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span data-site-name>Advertising Engines</span>
+    </a>
+  </header>
+
+  <section class="hero">
+    <h1>Let's put your business <em>in front of more customers.</em></h1>
+    <p data-tagline>Tell us about your business — we will help it grow.</p>
+  </section>
+
+  <main class="wrap">
+    <div class="progress" id="progress"></div>
+    <form class="card" id="intake" novalidate>
+      <!-- honeypot for bots -->
+      <div class="hidden-field" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+
+      <section class="step active" data-step="1">
+        <div class="step-label">Question 1 of 4</div>
+        <h2>What is the name of your business?</h2>
+        <p class="sub">The name customers know you by.</p>
+        <div class="field">
+          <label for="business_name">Business name</label>
+          <input id="business_name" name="business_name" type="text" maxlength="200" required autocomplete="organization" placeholder="e.g. Sunrise Bakery">
+        </div>
+      </section>
+
+      <section class="step" data-step="2">
+        <div class="step-label">Question 2 of 4</div>
+        <h2>Tell us about your business</h2>
+        <p class="sub">A description, where you're located, and what you offer.</p>
+        <div class="field">
+          <label for="description">Business description</label>
+          <textarea id="description" name="description" maxlength="4000" required placeholder="What makes your business special? Who are your customers?"></textarea>
+        </div>
+        <div class="field">
+          <label for="address">Business address <span class="hint">(or service area if you don't have a storefront)</span></label>
+          <input id="address" name="address" type="text" maxlength="500" autocomplete="street-address" placeholder="123 Main St, City, State ZIP">
+        </div>
+        <div class="field">
+          <span class="label">Is this a new business?</span>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="is_new_business" value="yes"><span>Yes, it's new</span></label>
+            <label class="choice"><input type="radio" name="is_new_business" value="no"><span>No, we're established</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">Do you offer services, sell goods, or both?</span>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="offering_type" value="services" required><span>Services</span></label>
+            <label class="choice"><input type="radio" name="offering_type" value="goods"><span>Goods / products</span></label>
+            <label class="choice"><input type="radio" name="offering_type" value="both"><span>Both</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="offering_details">What services do you offer or goods do you sell?</label>
+          <textarea id="offering_details" name="offering_details" maxlength="4000" placeholder="e.g. Custom cakes, fresh bread daily, catering for events"></textarea>
+        </div>
+      </section>
+
+      <section class="step" data-step="3">
+        <div class="step-label">Question 3 of 4</div>
+        <h2>Give us a few photos of the business</h2>
+        <p class="sub">Storefront, products, team, your work: anything that shows off what you do.</p>
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Add photos">
+          <strong>Click to choose photos, or drag them here</strong>
+          <small id="photo-hint">JPG, PNG, WEBP or HEIC</small>
+        </div>
+        <input type="file" id="photo-input" accept="image/*" multiple hidden>
+        <div class="thumbs" id="thumbs"></div>
+      </section>
+
+      <section class="step" data-step="4">
+        <div class="step-label">Question 4 of 4</div>
+        <h2>What services do you want from us?</h2>
+        <p class="sub">Pick as many as you like.</p>
+        <div class="field">
+          <div class="choices" id="service-options"></div>
+        </div>
+        <div class="field">
+          <label for="services_other">Anything else? <span class="hint">(optional)</span></label>
+          <textarea id="services_other" name="services_other" maxlength="1000" placeholder="Tell us about your goals, budget, or timeline"></textarea>
+        </div>
+      </section>
+
+      <section class="step" data-step="5">
+        <div class="step-label">Last step</div>
+        <h2>Contact us!</h2>
+        <p class="sub">How can we reach you?</p>
+        <div class="row">
+          <div class="field">
+            <label for="contact_name">Your name</label>
+            <input id="contact_name" name="contact_name" type="text" maxlength="200" required autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="contact_business_name">Business name</label>
+            <input id="contact_business_name" name="contact_business_name" type="text" maxlength="200" required autocomplete="organization">
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" maxlength="200" required autocomplete="email" placeholder="you@business.com">
+          </div>
+          <div class="field">
+            <label for="phone">Phone number <span class="hint">(optional)</span></label>
+            <input id="phone" name="phone" type="tel" maxlength="40" autocomplete="tel" placeholder="(555) 123-4567">
+          </div>
+        </div>
+        <label class="consent" id="consent-wrap"><input type="checkbox" name="consent" value="yes" id="consent"> <span id="consent-text"></span></label>
+      </section>
+
+      <section class="step" data-step="done">
+        <div class="done">
+          <div class="check"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div>
+          <h2>You're all set!</h2>
+          <p class="sub" id="thanks-text">Thanks! We received your information and will be in touch soon.</p>
+        </div>
+      </section>
+
+      <section class="step" data-step="closed">
+        <div class="done"><h2>Applications are closed</h2><p class="sub" id="closed-text"></p></div>
+      </section>
+
+      <div class="error" id="error" role="alert"></div>
+      <div class="actions" id="actions">
+        <button type="button" class="btn btn-ghost" id="back">← Back</button>
+        <button type="button" class="btn btn-primary" id="next">Next →</button>
+      </div>
+    </form>
+  </main>
+
+  <footer class="site-footer">
+    <div id="footer-contact"></div>
+    <div>© <span id="year"></span> <span data-site-name>Advertising Engines</span></div>
+  </footer>
+  <script src="/form.js"></script>
+</body>
+</html>

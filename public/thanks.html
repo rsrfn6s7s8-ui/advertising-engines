@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thank you — Advertising Engines</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="wrap" style="max-width:560px;padding-top:80px">
+    <div class="card done">
+      <div class="check"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div>
+      <h2 id="title">Thank you!</h2>
+      <p class="sub" id="msg">Your subscription is active. We'll be in touch soon.</p>
+      <a class="btn btn-primary" href="/">Back to home</a>
+    </div>
+  </main>
+  <script>
+    if (new URLSearchParams(location.search).get('paid') === '0') {
+      document.getElementById('title').textContent = 'Checkout cancelled';
+      document.getElementById('msg').textContent = 'No payment was taken. If you need a new link, just reply to our email.';
+      document.querySelector('.check').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
