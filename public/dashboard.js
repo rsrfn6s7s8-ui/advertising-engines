@@ -4,6 +4,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const main = $('#main');
 let currency = 'usd';
+let campaignClients = [];
 
 // ---------- utilities ----------
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,7 +18,8 @@ const ago = (s) => {
 };
 const COLORS = ['#ff5a1f', '#1d5bd8', '#138a4b', '#8a3ffc', '#d12771', '#0f8b8d', '#b26b00', '#3d4a5c'];
 const avatar = (name) => { const n = String(name || '?'); let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `<span class="avatar" style="background:${COLORS[h % COLORS.length]}">${esc(n.trim()[0]?.toUpperCase() || '?')}</span>`; };
-const statusLabel = { new: 'New', reviewing: 'Reviewing', accepted: 'Client', declined: 'Declined', active: 'Active', pending: 'Awaiting payment', past_due: 'Needs to pay', cancelled: 'Cancelled', not_setup: 'Not set up', inactive: 'Inactive' };
+const num = (n) => new Intl.NumberFormat().format(n || 0);
+const statusLabel = { no_portal: 'No dashboard yet', invited: 'Invited', invite_expired: 'Invite expired', disabled: 'Access off', new: 'New', reviewing: 'Reviewing', accepted: 'Client', declined: 'Declined', active: 'Active', pending: 'Awaiting payment', past_due: 'Needs to pay', cancelled: 'Cancelled', not_setup: 'Not set up', inactive: 'Inactive' };
 const pill = (s) => `<span class="pill ${esc(s)}">${esc(statusLabel[s] || s)}</span>`;
 const offeringLabel = { services: 'Services', goods: 'Goods / products', both: 'Services & goods' };
 
@@ -77,6 +79,7 @@ async function route() {
   const fn = pages[tab] || overview;
   $$('nav a').forEach(a => a.classList.toggle('active', a.dataset.tab === (pages[tab] ? tab : 'overview')));
   $('#sidebar').classList.remove('open');
+  if (!$('#modal').hidden) { onModalClose = null; closeModal(); }
   main.innerHTML = '<div class="empty">Loading…</div>'; window.scrollTo(0, 0);
   try { await fn(); } catch (e) { main.innerHTML = `<div class="notice">${esc(e.message)}</div>`; }
   refreshBadge();
@@ -106,6 +109,7 @@ async function overview() {
       <a class="card stat" href="#campaigns" style="text-decoration:none;color:inherit"><div class="label">Active campaigns</div><div class="value">${d.campaigns.active || 0}</div><div class="foot">${d.campaigns.total || 0} total</div></a>
     </div>
     ${d.past_due.length ? `<div class="notice"><b>Needs to pay:</b> ${d.past_due.map(c => `<a href="#payments">${esc(c.business_name)}</a> (${money(c.monthly_amount_cents)}/mo)`).join(', ')}</div>` : ''}
+    ${d.no_portal.length ? `<div class="notice info"><b>Clients without their own dashboard yet:</b> ${d.no_portal.map(c => `<a href="#" data-lead="${c.id}">${esc(c.business_name)}</a>`).join(', ')}. Open them and press “Create dashboard invite”.</div>` : ''}
     ${d.not_setup.length ? `<div class="notice info"><b>No subscription set up yet:</b> ${d.not_setup.map(c => esc(c.business_name)).join(', ')}. <a href="#payments">Set up in Payments →</a></div>` : ''}
     <div class="grid two">
       <div class="card"><h3>Latest leads</h3><p class="desc">Newest questionnaire submissions</p>
@@ -120,7 +124,7 @@ async function overview() {
         </div>
       </div>
     </div>`;
-  $$('[data-lead]', main).forEach(el => el.onclick = () => showLead(el.dataset.lead));
+  $$('[data-lead]', main).forEach(el => el.onclick = (e) => { e.preventDefault(); showLead(el.dataset.lead); });
 }
 
 // =====================================================================
@@ -167,6 +171,66 @@ async function showLead(id, after) {
         <dt>Next due</dt><dd>${sub?.effective_status === 'cancelled' ? 'Cancelled ' + date(sub.cancelled_at) : date(sub?.next_due_date)}</dd>
       </dl>
       <div class="btn-row" style="margin-top:12px"><a class="btn sm" href="#payments" data-close>Manage in Payments →</a><button class="btn sm" data-campaign>Make a campaign →</button></div>
+    </div>
+
+    <div class="section"><h4>Client dashboard</h4>
+      <div class="portal-box">
+        <div style="flex:1;min-width:220px">
+          <div>${pill(l.portal.status === 'none' ? 'no_portal' : l.portal.status)} ${l.portal.email ? `<span class="li-sub" style="display:inline">${esc(l.portal.email)}</span>` : ''}</div>
+          <div class="li-sub" style="margin-top:4px;white-space:normal">${{
+            none: 'This client can\'t see their dashboard yet. Create an invite link and send it to them.',
+            invited: 'Invite sent. Waiting for them to choose a password.',
+            invite_expired: 'Their invite link expired. Create a new one.',
+            active: `They can log in. Last login: ${l.portal.last_login_at ? ago(l.portal.last_login_at) : 'never'}.`,
+            disabled: 'Access is turned off. They can\'t log in.',
+          }[l.portal.status]}</div>
+        </div>
+        <div class="btn-row">
+          ${l.portal.status === 'disabled' ? '<button class="btn sm green" data-portal-access="0">Turn access back on</button>' : `
+            <button class="btn sm ${l.portal.status === 'none' ? 'primary' : ''}" data-invite>${l.portal.status === 'none' ? 'Create dashboard invite' : l.portal.status === 'active' ? 'Send password reset link' : 'New invite link'}</button>
+            ${l.portal.status !== 'none' ? '<button class="btn sm danger-ghost" data-portal-access="1">Turn off access</button>' : ''}`}
+        </div>
+      </div>
+      <div id="invite-out"></div>
+    </div>
+
+    <div class="section"><h4>Ads & stats <span style="text-transform:none;letter-spacing:0;font-weight:500">(shown on their dashboard)</span></h4>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <b>Ads:</b> ${pill(l.ads_active ? 'active' : 'inactive')}
+        ${l.campaigns.map(c => `<button class="status-toggle pill ${c.status}" data-camp-toggle="${c.id}" data-on="${c.status === 'active' ? 1 : 0}" title="Click to turn ${c.status === 'active' ? 'off' : 'on'}">Campaign #${c.id}: ${c.status === 'active' ? 'Active' : 'Inactive'}</button>`).join('') || '<span class="li-sub">No campaigns linked yet. <a href="#campaigns" data-close>Make one →</a></span>'}
+      </div>
+      ${l.stats.length ? `<div class="mini-stats">
+          <div><span>Reach</span><b>${num(l.stat_totals.reach)}</b></div><div><span>Impressions</span><b>${num(l.stat_totals.impressions)}</b></div>
+          <div><span>Clicks</span><b>${num(l.stat_totals.clicks)}</b></div><div><span>CTR</span><b>${l.stat_totals.ctr.toFixed(2)}%</b></div>
+          <div><span>Results</span><b>${num(l.stat_totals.results)}</b></div><div><span>Spend</span><b>${money(l.stat_totals.spend_cents)}</b></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Period</th><th class="num">Reach</th><th class="num">Clicks</th><th class="num">Results</th><th class="num">Spend</th><th></th></tr></thead><tbody>
+          ${l.stats.map(s => `<tr><td>${esc(s.period_label || '')}<div class="li-sub">${s.start_date ? date(s.start_date) + (s.end_date ? ' – ' + date(s.end_date) : '') : ''}</div></td><td class="num">${num(s.reach)}</td><td class="num">${num(s.clicks)}</td><td class="num">${num(s.results)} <span class="li-sub">${esc(s.result_label || '')}</span></td><td class="num">${money(s.spend_cents)}</td>
+            <td style="text-align:right"><button class="btn sm danger-ghost" data-delstat="${s.id}">Remove</button></td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="li-sub" style="margin-bottom:8px">No stats yet. Add numbers from Meta Ads Manager whenever you have them.</div>'}
+      <details class="stat-form"><summary class="btn sm">+ Add ad stats</summary>
+        <form id="stat-form" style="margin-top:12px">
+          <div class="form-row">
+            <div class="field"><label>Period name</label><input type="text" name="period_label" placeholder="e.g. Week 1, January" required></div>
+            <div class="field"><label>Campaign</label><select name="campaign_id"><option value="">All / not specific</option>${l.campaigns.map(c => `<option value="${c.id}">Campaign #${c.id} (${date(c.created_at)})</option>`).join('')}</select></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label>Start date</label><input type="date" name="start_date"></div>
+            <div class="field"><label>End date</label><input type="date" name="end_date"></div>
+          </div>
+          <div class="form-row three">
+            <div class="field"><label>Impressions</label><input type="number" min="0" name="impressions"></div>
+            <div class="field"><label>Reach</label><input type="number" min="0" name="reach"></div>
+            <div class="field"><label>Clicks</label><input type="number" min="0" name="clicks"></div>
+          </div>
+          <div class="form-row three">
+            <div class="field"><label>Amount spent</label><input type="number" min="0" step="0.01" name="spend"></div>
+            <div class="field"><label>Results</label><input type="number" min="0" name="results"></div>
+            <div class="field"><label>Result type</label><select name="result_label"><option>leads</option><option>calls</option><option>messages</option><option>bookings</option><option>purchases</option><option>link clicks</option><option>store visits</option><option>other</option></select></div>
+          </div>
+          <div class="field"><label>Note for the client <span class="hint" style="display:inline">(optional, they will see it)</span></label><input type="text" name="notes" maxlength="1000"></div>
+          <button class="btn primary" type="submit">Save stats</button>
+        </form>
+      </details>
     </div>` : ''}
 
     <div class="section"><h4>Private notes</h4>
@@ -186,6 +250,44 @@ async function showLead(id, after) {
   $$('.photo-grid img', body).forEach(img => img.onclick = () => lightbox(img.src));
   $$('[data-close]', body).forEach(a => a.addEventListener('click', () => { onModalClose = null; closeModal(); }));
   $('[data-campaign]', body)?.addEventListener('click', () => { onModalClose = null; closeModal(); sessionStorage.setItem('campaignLead', l.id); location.hash = '#campaigns'; if (location.hash === '#campaigns') route(); });
+  const reopen = () => { onModalClose = after || (() => route()); return showLead(id, after); };
+  $('[data-invite]', body)?.addEventListener('click', async () => {
+    const cfg = await api('/settings');
+    const html = `<h2>Client dashboard invite</h2><p style="color:var(--muted);margin-top:0">${esc(l.business_name)} will log in with this email and choose their own password.</p>
+      <div class="field"><label>Login email</label><input type="email" id="inv-email" value="${esc(l.portal.email || l.email)}"></div>
+      ${cfg.smtp_configured ? '<label class="switch"><input type="checkbox" id="inv-send" checked> Email the invite to them now</label>' : '<div class="notice info">Email isn\'t set up, so you\'ll get a link to copy and send them yourself (text, WhatsApp, email…). You can set up free email in Settings.</div>'}
+      <div class="btn-row" style="justify-content:flex-end"><button class="btn" id="inv-cancel">Back</button><button class="btn primary" id="inv-go">Create invite link</button></div>`;
+    const m = openModal(html, { small: true, onClose: reopen });
+    $('#inv-cancel', m).onclick = closeModal;
+    $('#inv-go', m).onclick = (ev) => busy(ev.currentTarget, async () => {
+      const r = await api(`/clients/${id}/portal-invite`, { method: 'POST', body: { email: $('#inv-email', m).value, send_email: !!$('#inv-send', m)?.checked } });
+      openModal(`<h2>Invite link ready ${r.emailed ? '✉️' : ''}</h2>
+        <p style="margin-top:0">${r.emailed ? 'We emailed this link to the client. You can also copy it:' : 'Send this link to the client. It lets them choose their password:'}</p>
+        <input type="text" readonly value="${esc(r.link)}" onclick="this.select()">
+        <p class="li-sub" style="white-space:normal;margin-top:10px">After that, they log in any time at <b>${esc(r.login_url)}</b></p>
+        <div class="btn-row" style="justify-content:flex-end;margin-top:14px"><button class="btn primary" id="inv-copy">Copy link</button></div>`, { small: true, onClose: reopen });
+      $('#inv-copy').onclick = async () => { await navigator.clipboard.writeText(r.link); toast('Invite link copied'); };
+    });
+  });
+  $$('[data-portal-access]', body).forEach(b => b.onclick = async () => {
+    const disable = b.dataset.portalAccess === '1';
+    if (disable && !await confirmDialog(`Turn off dashboard access for ${l.business_name}?`, { yes: 'Turn off' })) return;
+    await busy(b, async () => { await api(`/clients/${id}/portal-access`, { method: 'POST', body: { disabled: disable } }); toast(disable ? 'Access turned off' : 'Access turned on'); reopen(); });
+  });
+  $$('[data-camp-toggle]', body).forEach(b => b.onclick = () => busy(b, async () => {
+    await api('/campaigns/' + b.dataset.campToggle, { method: 'PATCH', body: { status: b.dataset.on === '1' ? 'inactive' : 'active' } }); reopen();
+  }));
+  $$('[data-delstat]', body).forEach(b => b.onclick = async () => {
+    if (!await confirmDialog('Remove these stats? The client will no longer see them.', { yes: 'Remove' })) return;
+    await api('/stats/' + b.dataset.delstat, { method: 'DELETE' }); toast('Stats removed'); reopen();
+  });
+  $('#stat-form', body)?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    busy(e.target.querySelector('[type=submit]'), async () => {
+      await api(`/clients/${id}/stats`, { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
+      toast('Stats saved. The client can see them now.'); reopen();
+    });
+  });
   $('#save-notes', body).onclick = (e) => busy(e.currentTarget, async () => { await api('/leads/' + id, { method: 'PATCH', body: { notes: $('#notes', body).value } }); toast('Notes saved'); });
   $$('[data-status]', body).forEach(b => b.onclick = async () => {
     const status = b.dataset.status;
@@ -220,8 +322,10 @@ async function leads() {
     </div>
     <div id="lead-list"></div>`;
   const draw = async () => {
+    if (!$('#lead-list')) return; // user switched tabs
     $$('#lead-filter button').forEach(b => b.classList.toggle('on', b.dataset.f === leadFilter));
     const rows = await api(`/leads?status=${leadFilter}&q=${encodeURIComponent($('#lead-q').value)}`);
+    if (!$('#lead-list')) return;
     $('#lead-list').innerHTML = rows.length ? `<div class="lead-grid">${rows.map(l => `
       <div class="card lead-card" data-id="${l.id}" tabindex="0">
         <div class="top">${avatar(l.business_name)}<div style="min-width:0;flex:1"><h4>${esc(l.business_name)}</h4><div class="li-sub">${esc(l.contact_name)} · ${esc(l.email)}</div></div>${pill(l.status)}</div>
@@ -244,7 +348,7 @@ async function clients() {
     <div class="page-head"><div><h1>Clients</h1><p>${rows.length} business${rows.length === 1 ? '' : 'es'} you've accepted. Click a business name to see everything about it.</p></div>
       <input type="search" id="client-q" placeholder="Search clients…" style="max-width:260px"></div>
     <div class="card"><div class="table-wrap"><table>
-      <thead><tr><th>Business</th><th>Contact</th><th>Plan</th><th class="num">Monthly</th><th class="num">Total paid</th><th>Client since</th></tr></thead>
+      <thead><tr><th>Business</th><th>Contact</th><th>Ads</th><th>Plan</th><th class="num">Monthly</th><th class="num">Total paid</th><th>Their dashboard</th><th>Client since</th></tr></thead>
       <tbody id="client-rows"></tbody></table></div></div>`;
   const draw = () => {
     const q = $('#client-q').value.toLowerCase();
@@ -252,10 +356,12 @@ async function clients() {
     $('#client-rows').innerHTML = list.map(c => `<tr>
       <td><div style="display:flex;align-items:center;gap:10px">${avatar(c.business_name)}<button class="biz-link" data-id="${c.id}">${esc(c.business_name)}</button></div></td>
       <td>${esc(c.contact_name)}<div class="li-sub">${esc(c.email)}</div></td>
+      <td>${pill(c.active_campaigns ? 'active' : 'inactive')}</td>
       <td>${pill(c.effective_status)}</td>
       <td class="num">${c.monthly_amount_cents ? money(c.monthly_amount_cents, c.currency) : '—'}</td>
       <td class="num">${money(c.total_paid_cents)}</td>
-      <td>${date(c.accepted_at)}</td></tr>`).join('') || `<tr><td colspan="6" class="empty">No clients yet. Accept a lead in the New Leads tab and they'll appear here.</td></tr>`;
+      <td>${pill(c.portal_status || 'no_portal')}</td>
+      <td>${date(c.accepted_at)}</td></tr>`).join('') || `<tr><td colspan="8" class="empty">No clients yet. Accept a lead in the New Leads tab and they'll appear here.</td></tr>`;
     $$('.biz-link').forEach(b => b.onclick = () => showLead(b.dataset.id));
   };
   $('#client-q').oninput = draw;
@@ -413,9 +519,11 @@ async function campaigns() {
   const sources = [...clientList.map(c => ({ id: c.id, name: c.business_name, kind: 'Client' })), ...openLeads.map(l => ({ id: l.id, name: l.business_name, kind: 'Lead' }))];
   const preselect = sessionStorage.getItem('campaignLead'); sessionStorage.removeItem('campaignLead');
 
-  // One row per business in the status box (a business is active if any of its campaigns is active)
+  campaignClients = clientList;
+  // One row per business in the status box (a business is active if any of its campaigns is active).
+  // Campaigns linked to a client are grouped by that client; this is the same Active/Inactive the client sees.
   const byBiz = new Map();
-  for (const c of list) { const k = c.business_name.trim().toLowerCase(); if (!byBiz.has(k)) byBiz.set(k, []); byBiz.get(k).push(c); }
+  for (const c of list) { const k = c.lead_id ? 'L' + c.lead_id : 'N' + c.business_name.trim().toLowerCase(); if (!byBiz.has(k)) byBiz.set(k, []); byBiz.get(k).push(c); }
 
   main.innerHTML = `
     <div class="page-head"><div><h1>Campaigns / Advertisement</h1><p>Paste a business's name, description and photos, and Grok writes ads plus a Meta Ads campaign plan for you.</p></div></div>
@@ -442,10 +550,11 @@ async function campaigns() {
         </form>
         <div id="camp-list"></div>
       </div>
-      <aside class="card status-box"><h3>Campaign status</h3><p class="desc">Every business you've made a campaign for. Click to switch Active / Inactive.</p>
+      <aside class="card status-box"><h3>Campaign status</h3><p class="desc">Every business you've made a campaign for. Click to switch Active / Inactive. Clients see this same status on their dashboard.</p>
         <div id="status-list">${[...byBiz.values()].map(cs => {
           const active = cs.some(c => c.status === 'active');
-          return `<div class="status-row"><span class="name" title="${esc(cs[0].business_name)}">${esc(cs[0].business_name)}</span>
+          const name = cs[0].client_name || cs[0].business_name;
+          return `<div class="status-row"><span class="name" title="${esc(name)}">${esc(name)}${cs[0].lead_id ? ' <span class="tag" title="Linked to a client: they see this status">client</span>' : ''}</span>
             <button class="status-toggle pill ${active ? 'active' : 'inactive'}" data-biz="${esc(cs.map(c => c.id).join(','))}" data-on="${active ? 1 : 0}">${active ? 'Active' : 'Inactive'}</button></div>`;
         }).join('') || '<div class="empty" style="padding:14px 0">No campaigns yet.</div>'}</div>
       </aside>
@@ -469,6 +578,8 @@ async function campaigns() {
     busy($('#gen-btn'), async () => {
       const fd = new FormData(e.target);
       if (!src.value || $('#use-lead-wrap').hidden) fd.delete('use_lead_photos');
+      const files = fd.getAll('photos').filter(f => f && f.size); fd.delete('photos');
+      for (const f of files) { const c = await window.compressImage(f); fd.append('photos', c, c.name); }
       const c = await api('/campaigns', { method: 'POST', form: fd });
       toast(c.error ? 'Saved, but Grok returned an error' : 'Campaign generated!', !!c.error);
       await campaigns();
@@ -476,7 +587,7 @@ async function campaigns() {
     });
   };
 
-  $$('.status-toggle').forEach(b => b.onclick = async () => {
+  $$('[data-biz]').forEach(b => b.onclick = async () => {
     const ids = b.dataset.biz.split(','); const turnOn = b.dataset.on !== '1';
     // Turning on activates the newest campaign; turning off deactivates all of them.
     if (turnOn) await api(`/campaigns/${ids[0]}`, { method: 'PATCH', body: { status: 'active' } });
@@ -505,7 +616,10 @@ function campaignCard(c) {
   const r = c.result;
   return `<div class="card camp-card" data-camp="${c.id}">
     <div class="head"><div><h3>${esc(c.business_name)}</h3><div class="li-sub">Created ${date(c.created_at)}${c.goal ? ' · ' + esc(c.goal) : ''}</div></div>
-      <div class="btn-row">
+      <div class="btn-row" style="align-items:center">
+        <select class="link-select" data-link="${c.id}" title="Link to a client so they see this campaign and its status on their dashboard">
+          <option value="">Not linked to a client</option>${campaignClients.map(cl => `<option value="${cl.id}" ${cl.id === c.lead_id ? 'selected' : ''}>Client: ${esc(cl.business_name)}</option>`).join('')}
+        </select>
         <button class="status-toggle pill ${c.status}" data-toggle="${c.id}">${c.status === 'active' ? 'Active' : 'Inactive'}</button>
         <button class="btn sm" data-expand="${c.id}">${r ? 'View' : 'Details'}</button>
       </div></div>
@@ -548,6 +662,7 @@ function campaignCard(c) {
 
 function wireCampaignCards(list) {
   const get = (id) => list.find(c => String(c.id) === String(id));
+  $$('[data-link]').forEach(sel => sel.onchange = async () => { await api('/campaigns/' + sel.dataset.link, { method: 'PATCH', body: { lead_id: sel.value || null } }); toast(sel.value ? 'Linked: the client will see this campaign' : 'Unlinked'); campaigns(); });
   $$('[data-expand]').forEach(b => b.onclick = () => { const el = $('#cb-' + b.dataset.expand); el.hidden = !el.hidden; b.textContent = el.hidden ? 'View' : 'Hide'; });
   $$('[data-toggle]').forEach(b => b.onclick = async () => { const c = get(b.dataset.toggle); await api('/campaigns/' + c.id, { method: 'PATCH', body: { status: c.status === 'active' ? 'inactive' : 'active' } }); campaigns(); });
   $$('[data-copyad]').forEach(b => b.onclick = async () => {
@@ -639,6 +754,13 @@ async function settings() {
         ${sw('grok_send_photos', 'Send business photos to Grok so it can see them (uses a vision-capable model, costs a bit more)')}
         <div class="field"><label>Extra instructions for every campaign</label><textarea data-k="grok_extra_instructions" placeholder="e.g. Always write a Spanish version of each ad. Keep a friendly, local tone.">${v('grok_extra_instructions')}</textarea></div>
         <button class="btn" type="button" id="test-grok">Test connection</button>`)}
+
+      ${section('portal', 'Client dashboards', `Accepted clients can log in at <code>${esc(s.portal_login_url)}</code> to see their business, ads status and stats. Invite each client from their page in the Clients tab.`, `
+        ${sw('portal_enabled', 'Client dashboards are turned on')}
+        <div class="field"><label>Welcome message clients see</label><textarea data-k="portal_welcome">${v('portal_welcome')}</textarea></div>
+        ${sw('portal_show_ad_copy', 'Show clients the ad text you made for them')}
+        ${sw('portal_show_payments', 'Show clients their plan, payments and pay link')}
+        <div class="field"><label>Invite links expire after (days)</label><input type="number" min="1" max="60" data-k="portal_invite_days" value="${v('portal_invite_days')}"></div>`)}
 
       ${section('security', 'Security', 'Keep your dashboard safe.', `
         <div class="field"><label>Stay logged in for (hours)</label><input type="number" min="1" max="720" data-k="session_hours" value="${v('session_hours')}"></div>

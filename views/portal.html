@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>My dashboard</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <style>
+    .topbar { background: var(--ink); color: #fff; }
+    .topbar-in { max-width: 1100px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 14px; }
+    .topbar .brand { padding: 0; font-size: 1rem; }
+    .topbar .biz { margin-left: auto; color: #c9ccd3; font-size: .9rem; text-align: right; }
+    .topbar button { background: transparent; border: 1px solid #3a3e48; color: #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 26px 20px 60px; }
+    .hero-status { display: flex; align-items: center; gap: 18px; padding: 22px; margin-bottom: 16px; flex-wrap: wrap; }
+    .light { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+    .light.on { background: var(--green-bg); color: var(--green); box-shadow: 0 0 0 6px color-mix(in srgb, var(--green) 10%, transparent); }
+    .light.off { background: var(--gray-bg); color: var(--muted); }
+    .light span { width: 18px; height: 18px; border-radius: 50%; background: currentColor; }
+    .light.on span { animation: pulse 1.8s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .45; } }
+    .hero-status h2 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
+    .hero-status p { margin: 2px 0 0; color: var(--muted); }
+    .bars { display: flex; align-items: flex-end; gap: 8px; height: 140px; padding-top: 10px; }
+    .bar { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; height: 100%; justify-content: flex-end; }
+    .bar i { display: block; width: 100%; max-width: 46px; background: var(--accent); border-radius: 6px 6px 2px 2px; min-height: 3px; }
+    .bar small { color: var(--muted); font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .section-title { margin: 26px 0 12px; font-size: 1.1rem; }
+  </style>
+</head>
+<body>
+  <header class="topbar"><div class="topbar-in">
+    <div class="brand"><span class="brand-mark"><svg viewBox="0 0 32 32"><path d="M8 23l8-14 8 14" stroke="#ff5a1f" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="site-name">Advertising Engines</span></div>
+    <div class="biz" id="biz-name"></div>
+    <button id="logout">Log out</button>
+  </div></header>
+  <main class="wrap" id="main"><div class="empty">Loading your dashboard…</div></main>
+  <div class="lightbox" id="lightbox" hidden><img alt=""></div>
+  <div class="toast" id="toast" hidden></div>
+  <script src="/portal.js"></script>
+</body>
+</html>

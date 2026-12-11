@@ -57,7 +57,9 @@
     btn.disabled = true; btn.textContent = 'Sending…';
     const fd = new FormData(form);
     fd.delete('photos');
-    photos.forEach(f => fd.append('photos', f, f.name));
+    btn.textContent = photos.length ? 'Preparing photos…' : 'Sending…';
+    for (const f of photos) { const c = await window.compressImage(f); fd.append('photos', c, c.name); }
+    btn.textContent = 'Sending…';
     try {
       const r = await fetch('/api/public/submit', { method: 'POST', body: fd });
       const data = await r.json().catch(() => ({}));

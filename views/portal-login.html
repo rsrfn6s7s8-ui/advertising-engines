@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Client login — Advertising Engines</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    body { min-height: 100vh; display: grid; place-items: center; }
+    .card { width: min(420px, 92vw); }
+    .brand { margin-bottom: 6px; }
+    .msg { margin-top: 14px; color: var(--muted); font-size: .92rem; display: none; }
+    .msg.show { display: block; }
+    .forgot { background: none; border: 0; color: var(--muted); cursor: pointer; font: inherit; font-size: .9rem; text-decoration: underline; padding: 0; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <form class="card" id="login">
+    <div class="brand"><span class="brand-mark"><svg viewBox="0 0 32 32"><path d="M8 23l8-14 8 14" stroke="var(--accent)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span> <span data-site-name>Advertising Engines</span></div>
+    <p class="sub" style="margin:0 0 20px;color:var(--muted)">Client dashboard login</p>
+    <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" type="submit">Log in</button>
+    <div class="error" id="error"></div>
+    <button type="button" class="forgot" id="forgot">Forgot your password?</button>
+    <div class="msg" id="msg"></div>
+  </form>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    fetch('/api/public/config').then(r => r.json()).then(c => {
+      document.documentElement.style.setProperty('--accent', c.accent_color);
+      document.querySelectorAll('[data-site-name]').forEach(e => e.textContent = c.site_name);
+      document.title = 'Client login — ' + c.site_name;
+    }).catch(() => {});
+    $('login').addEventListener('submit', async (e) => {
+      e.preventDefault(); $('error').classList.remove('show');
+      const r = await fetch('/api/portal/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('email').value, password: $('password').value }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) location.href = '/portal';
+      else { $('error').textContent = d.error || 'Login failed'; $('error').classList.add('show'); }
+    });
+    $('forgot').onclick = async () => {
+      if (!$('email').value) { $('error').textContent = 'Type your email above first.'; $('error').classList.add('show'); return; }
+      const r = await fetch('/api/portal/forgot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('email').value }) });
+      const d = await r.json().catch(() => ({}));
+      $('msg').textContent = d.message || d.error; $('msg').classList.add('show');
+    };
+  </script>
+</body>
+</html>

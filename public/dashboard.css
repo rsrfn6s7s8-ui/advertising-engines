@@ -179,3 +179,18 @@ code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-
 .settings-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); align-items: start; }
 @media (max-width: 520px) { .settings-grid { grid-template-columns: 1fr; } }
 .secret-set { font-size: .8rem; color: var(--green); font-weight: 600; }
+.pill.invited { background: var(--amber-bg); color: var(--amber); }
+.pill.invite_expired { background: var(--red-bg); color: var(--red); }
+.pill.disabled, .pill.no_portal { background: var(--gray-bg); color: var(--muted); }
+.portal-box { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fcfbf9; }
+.mini-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.mini-stats div { background: #faf9f6; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.mini-stats span { display: block; color: var(--muted); font-size: .75rem; font-weight: 600; }
+.mini-stats b { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.stat-form { margin-top: 10px; }
+.stat-form summary { list-style: none; width: fit-content; }
+.stat-form summary::-webkit-details-marker { display: none; }
+.stat-form[open] summary { margin-bottom: 4px; }
+.form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+@media (max-width: 700px) { .form-row.three { grid-template-columns: 1fr; } }
+.link-select { max-width: 230px; padding: 5px 8px; font-size: .82rem; }

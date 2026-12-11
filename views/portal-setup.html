@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Set up your dashboard — Advertising Engines</title>
+  <link rel="stylesheet" href="/style.css">
+  <style> body { min-height: 100vh; display: grid; place-items: center; } .card { width: min(440px, 92vw); } </style>
+</head>
+<body>
+  <form class="card" id="setup">
+    <div class="brand" style="margin-bottom:14px"><span class="brand-mark"><svg viewBox="0 0 32 32"><path d="M8 23l8-14 8 14" stroke="var(--accent)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span> <span id="site">Advertising Engines</span></div>
+    <div id="body"><p style="color:var(--muted)">Checking your link…</p></div>
+    <div class="error" id="error"></div>
+  </form>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const token = new URLSearchParams(location.search).get('token') || '';
+    history.replaceState(null, '', '/portal/setup'); // keep the token out of the address bar
+    fetch('/api/portal/invite?token=' + encodeURIComponent(token)).then(r => r.json().then(d => ({ ok: r.ok, d }))).then(({ ok, d }) => {
+      if (!ok) { $('body').innerHTML = `<h2>Link expired</h2><p style="color:var(--muted)">${esc(d.error)}</p><a class="btn btn-primary" href="/portal/login">Go to login</a>`; return; }
+      $('site').textContent = d.site_name;
+      $('body').innerHTML = `
+        <h2 style="margin:0 0 6px">Welcome, ${esc(d.contact_name)}!</h2>
+        <p style="color:var(--muted);margin:0 0 20px">Choose a password for the <b>${esc(d.business_name)}</b> dashboard.</p>
+        <div class="field"><label>Email (your login)</label><input type="email" value="${esc(d.email)}" readonly autocomplete="username"></div>
+        <div class="field"><label for="pw">New password</label><input id="pw" type="password" minlength="8" autocomplete="new-password" required></div>
+        <div class="field"><label for="pw2">Confirm password</label><input id="pw2" type="password" minlength="8" autocomplete="new-password" required></div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center" type="submit">Open my dashboard</button>`;
+    });
+    $('setup').addEventListener('submit', async (e) => {
+      e.preventDefault(); $('error').classList.remove('show');
+      const show = (m) => { $('error').textContent = m; $('error').classList.add('show'); };
+      if ($('pw').value.length < 8) return show('Password must be at least 8 characters.');
+      if ($('pw').value !== $('pw2').value) return show('The passwords do not match.');
+      const r = await fetch('/api/portal/setup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, password: $('pw').value }) });
+      const d = await r.json().catch(() => ({}));
+      r.ok ? location.href = '/portal' : show(d.error || 'Something went wrong');
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# Render Blueprint: deploys Advertising Engines on Render's FREE plan.
+# In Render: New + → Blueprint → pick this GitHub repo. It will ask for the values marked sync: false.
+services:
+  - type: web
+    name: advertising-engines
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TURSO_DATABASE_URL     # from Turso: libsql://your-db-name.turso.io
+        sync: false
+      - key: TURSO_AUTH_TOKEN       # from Turso: database → Create token
+        sync: false
+      - key: OWNER_EMAIL            # your login email for /login
+        sync: false
+      - key: OWNER_PASSWORD         # your login password (10+ characters)
+        sync: false
